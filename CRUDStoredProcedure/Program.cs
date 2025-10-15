@@ -1,6 +1,7 @@
 using CRUDStoredProcedure.Interface;
 using CRUDStoredProcedure.Models;
 using CRUDStoredProcedure.Repository;
+using CRUDStoredProcedure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Add services to the container.
 builder.Services.AddDbContext<DatabaseContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("dbConnection")));
+builder.Services.AddTransient<StudentService>();
 builder.Services.AddTransient<IStudent, StudentRepository>();
 builder.Services.AddControllers();
 
