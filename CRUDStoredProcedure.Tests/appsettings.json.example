@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "dbConnection": "Data Source=.; Initial Catalog=TestingDB; Integrated Security=True; persist security info=True;"
+  }
+}
