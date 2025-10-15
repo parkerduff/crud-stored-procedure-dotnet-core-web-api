@@ -10,6 +10,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.editorconfig = .editorconfig
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRUDStoredProcedure.Tests", "CRUDStoredProcedure.Tests\CRUDStoredProcedure.Tests.csproj", "{22F029AE-1C8C-4076-9714-C5A8D5D906D2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,6 +22,10 @@ Global
 		{969CB2ED-592C-47F2-A07C-CB077807B002}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{969CB2ED-592C-47F2-A07C-CB077807B002}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{969CB2ED-592C-47F2-A07C-CB077807B002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{22F029AE-1C8C-4076-9714-C5A8D5D906D2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22F029AE-1C8C-4076-9714-C5A8D5D906D2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22F029AE-1C8C-4076-9714-C5A8D5D906D2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22F029AE-1C8C-4076-9714-C5A8D5D906D2}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

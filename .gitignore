@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Test configuration files (contain connection strings)
+**/appsettings.json
+!**/appsettings.json.example
