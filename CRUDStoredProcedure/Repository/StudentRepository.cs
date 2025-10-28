@@ -1,5 +1,6 @@
 ﻿using CRUDStoredProcedure.Interface;
 using CRUDStoredProcedure.Models;
+using CRUDStoredProcedure.Services;
 using Dapper;
 using System.Data;
 using System.Data.SqlClient;
@@ -10,30 +11,27 @@ namespace CRUDStoredProcedure.Repository
     {
         private readonly IConfiguration configuration;
         private readonly ILogger<StudentRepository> _logger;
+        private readonly StudentValidationService _validationService;
         private readonly bool useDapper = true;
         private readonly string dbConnection;
 
-        public StudentRepository(IConfiguration iConfig, ILogger<StudentRepository> logger)
+        public StudentRepository(IConfiguration iConfig, ILogger<StudentRepository> logger, StudentValidationService validationService)
         {
             configuration = iConfig;
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _validationService = validationService ?? throw new ArgumentNullException(nameof(validationService));
             dbConnection = configuration.GetSection("ConnectionStrings").GetSection("dbConnection").Value;
         }
 
-        //To Get all user details   
         public List<Student> GetStudentDetails()
         {
             if (useDapper)
             {
-                // using Dapper
                 try
                 {
                     using var connection = new SqlConnection(dbConnection);
-                    var dynamicParameters = new DynamicParameters();
-                    dynamicParameters.Add("@Action", "StudentDetails");
-
-                    var students = connection.Query<Student>("GetStudentDetails", dynamicParameters,
-                        commandType: CommandType.StoredProcedure).ToList();
+                    string query = "SELECT Id, Name, Email, Password, DateofBirth, DateofJoining FROM StudentDetails ORDER BY DateofJoining DESC";
+                    var students = connection.Query<Student>(query).ToList();
                     return students;
                 }
                 catch
@@ -44,14 +42,12 @@ namespace CRUDStoredProcedure.Repository
             }
             else
             {
-                // using ADO.Net
                 try
                 {
                     using SqlConnection sqlConnection = new(dbConnection);
                     sqlConnection.Open();
-                    using SqlCommand sqlCommand = new("GetStudentDetails", sqlConnection);
-                    sqlCommand.CommandType = CommandType.StoredProcedure;
-                    sqlCommand.Parameters.AddWithValue("@Action", "StudentDetails");
+                    string query = "SELECT Id, Name, Email, Password, DateofBirth, DateofJoining FROM StudentDetails ORDER BY DateofJoining DESC";
+                    using SqlCommand sqlCommand = new(query, sqlConnection);
                     using SqlDataAdapter sqlDataAdapter = new(sqlCommand);
                     DataTable dataTable = new();
                     sqlDataAdapter.Fill(dataTable);
@@ -74,26 +70,25 @@ namespace CRUDStoredProcedure.Repository
             }
         }
 
-        //To Add new user record     
         public void AddStudent(Student student)
         {
+            _validationService.ValidateForAdd(student);
+
             if (useDapper)
             {
-                // using Dapper
                 try
                 {
                     using var connection = new SqlConnection(dbConnection);
-                    var dynamicParameters = new DynamicParameters();
-                    dynamicParameters.Add("@Action", "AddStudent");
-                    dynamicParameters.Add("@Id", student.Id);
-                    dynamicParameters.Add("@Name", student.Name);
-                    dynamicParameters.Add("@Email", student.Email);
-                    dynamicParameters.Add("@Password", student.Password);
-                    dynamicParameters.Add("@DateofBirth", student.DateofBirth);
-                    dynamicParameters.Add("@DateofJoining", student.DateofJoining);
+                    string query = "INSERT INTO StudentDetails (Id, Name, Email, Password, DateofBirth, DateofJoining) VALUES (@Id, @Name, @Email, @Password, @DateofBirth, @DateofJoining)";
+                    var parameters = new DynamicParameters();
+                    parameters.Add("@Id", student.Id);
+                    parameters.Add("@Name", student.Name);
+                    parameters.Add("@Email", student.Email);
+                    parameters.Add("@Password", student.Password);
+                    parameters.Add("@DateofBirth", student.DateofBirth);
+                    parameters.Add("@DateofJoining", student.DateofJoining);
 
-                    connection.Execute("GetStudentDetails", dynamicParameters,
-                        commandType: CommandType.StoredProcedure);
+                    connection.Execute(query, parameters);
                 }
                 catch
                 {
@@ -103,15 +98,13 @@ namespace CRUDStoredProcedure.Repository
             }
             else
             {
-                // using  ADO.Net
                 try
                 {
                     using SqlConnection sqlConnection = new(dbConnection);
                     sqlConnection.Open();
-                    using (SqlCommand sqlCommand = new("GetStudentDetails", sqlConnection))
+                    string query = "INSERT INTO StudentDetails (Id, Name, Email, Password, DateofBirth, DateofJoining) VALUES (@Id, @Name, @Email, @Password, @DateofBirth, @DateofJoining)";
+                    using (SqlCommand sqlCommand = new(query, sqlConnection))
                     {
-                        sqlCommand.CommandType = CommandType.StoredProcedure;
-                        sqlCommand.Parameters.AddWithValue("@Action", "AddStudent");
                         sqlCommand.Parameters.AddWithValue("@Id", student.Id);
                         sqlCommand.Parameters.AddWithValue("@Name", student.Name);
                         sqlCommand.Parameters.AddWithValue("@Email", student.Email);
@@ -127,29 +120,29 @@ namespace CRUDStoredProcedure.Repository
                 {
                     throw;
                 }
-            } 
+            }
         }
 
-        //To Update the records of a particluar user    
         public void UpdateStudentDetails(Student student)
         {
+            var existingStudent = GetStudentData(student.Id);
+            _validationService.ValidateForUpdate(student, existingStudent);
+
             if (useDapper)
             {
-                // using Dapper
                 try
                 {
                     using var connection = new SqlConnection(dbConnection);
-                    var dynamicParameters = new DynamicParameters();
-                    dynamicParameters.Add("@Action", "UpdateStudent");
-                    dynamicParameters.Add("@Id", student.Id);
-                    dynamicParameters.Add("@Name", student.Name);
-                    dynamicParameters.Add("@Email", student.Email);
-                    dynamicParameters.Add("@Password", student.Password);
-                    dynamicParameters.Add("@DateofBirth", student.DateofBirth);
-                    dynamicParameters.Add("@DateofJoining", student.DateofJoining);
+                    string query = "UPDATE StudentDetails SET Name = @Name, Email = @Email, Password = @Password, DateofBirth = @DateofBirth, DateofJoining = @DateofJoining WHERE Id = @Id";
+                    var parameters = new DynamicParameters();
+                    parameters.Add("@Id", student.Id);
+                    parameters.Add("@Name", student.Name);
+                    parameters.Add("@Email", student.Email);
+                    parameters.Add("@Password", student.Password);
+                    parameters.Add("@DateofBirth", student.DateofBirth);
+                    parameters.Add("@DateofJoining", student.DateofJoining);
 
-                    connection.Execute("GetStudentDetails", dynamicParameters,
-                        commandType: CommandType.StoredProcedure);
+                    connection.Execute(query, parameters);
                 }
                 catch
                 {
@@ -159,15 +152,13 @@ namespace CRUDStoredProcedure.Repository
             }
             else
             {
-                // using  ADO.Net
                 try
                 {
                     using SqlConnection sqlConnection = new(dbConnection);
                     sqlConnection.Open();
-                    using (SqlCommand sqlCommand = new("GetStudentDetails", sqlConnection))
+                    string query = "UPDATE StudentDetails SET Name = @Name, Email = @Email, Password = @Password, DateofBirth = @DateofBirth, DateofJoining = @DateofJoining WHERE Id = @Id";
+                    using (SqlCommand sqlCommand = new(query, sqlConnection))
                     {
-                        sqlCommand.CommandType = CommandType.StoredProcedure;
-                        sqlCommand.Parameters.AddWithValue("@Action", "UpdateStudent");
                         sqlCommand.Parameters.AddWithValue("@Id", student.Id);
                         sqlCommand.Parameters.AddWithValue("@Name", student.Name);
                         sqlCommand.Parameters.AddWithValue("@Email", student.Email);
@@ -186,21 +177,18 @@ namespace CRUDStoredProcedure.Repository
             }
         }
 
-        //Get the details of a particular user    
         public Student GetStudentData(int id)
         {
             if (useDapper)
             {
-                // using Dapper
                 try
                 {
                     using var connection = new SqlConnection(dbConnection);
-                    var dynamicParameters = new DynamicParameters();
-                    dynamicParameters.Add("@Action", "StudentData");
-                    dynamicParameters.Add("@Id", id);
+                    string query = "SELECT Id, Name, Email, Password, DateofBirth, DateofJoining FROM StudentDetails WHERE Id = @Id";
+                    var parameters = new DynamicParameters();
+                    parameters.Add("@Id", id);
 
-                    var student = connection.Query<Student>("GetStudentDetails", dynamicParameters,
-                        commandType: CommandType.StoredProcedure).Single();
+                    var student = connection.Query<Student>(query, parameters).Single();
                     return student;
                 }
                 catch
@@ -210,14 +198,12 @@ namespace CRUDStoredProcedure.Repository
             }
             else
             {
-                // using  ADO.Net
                 try
                 {
                     using SqlConnection sqlConnection = new(dbConnection);
                     sqlConnection.Open();
-                    using SqlCommand sqlCommand = new("GetStudentDetails", sqlConnection);
-                    sqlCommand.CommandType = CommandType.StoredProcedure;
-                    sqlCommand.Parameters.AddWithValue("@Action", "StudentData");
+                    string query = "SELECT Id, Name, Email, Password, DateofBirth, DateofJoining FROM StudentDetails WHERE Id = @Id";
+                    using SqlCommand sqlCommand = new(query, sqlConnection);
                     sqlCommand.Parameters.AddWithValue("@Id", id);
                     using SqlDataAdapter sqlDataAdapter = new(sqlCommand);
                     DataTable dataTable = new();
@@ -238,24 +224,24 @@ namespace CRUDStoredProcedure.Repository
                 {
                     throw;
                 }
-            }  
+            }
         }
 
-        //To Delete the record of a particular user    
         public void DeleteStudent(int id)
         {
+            var student = GetStudentData(id);
+            _validationService.ValidateForDelete(student);
+
             if (useDapper)
             {
-                // using Dapper
                 try
                 {
                     using var connection = new SqlConnection(dbConnection);
-                    var dynamicParameters = new DynamicParameters();
-                    dynamicParameters.Add("@Action", "DeleteStudent");
-                    dynamicParameters.Add("@Id", id);
+                    string query = "DELETE FROM StudentDetails WHERE Id = @Id";
+                    var parameters = new DynamicParameters();
+                    parameters.Add("@Id", id);
 
-                    connection.Execute("GetStudentDetails", dynamicParameters,
-                        commandType: CommandType.StoredProcedure);
+                    connection.Execute(query, parameters);
                 }
                 catch
                 {
@@ -264,15 +250,13 @@ namespace CRUDStoredProcedure.Repository
             }
             else
             {
-                // using  ADO.Net
                 try
                 {
                     using SqlConnection sqlConnection = new(dbConnection);
                     sqlConnection.Open();
-                    using (SqlCommand sqlCommand = new("GetStudentDetails", sqlConnection))
+                    string query = "DELETE FROM StudentDetails WHERE Id = @Id";
+                    using (SqlCommand sqlCommand = new(query, sqlConnection))
                     {
-                        sqlCommand.CommandType = CommandType.StoredProcedure;
-                        sqlCommand.Parameters.AddWithValue("@Action", "DeleteStudent");
                         sqlCommand.Parameters.AddWithValue("@Id", id);
                         sqlCommand.ExecuteNonQuery();
                         sqlCommand.Dispose();
@@ -283,7 +267,7 @@ namespace CRUDStoredProcedure.Repository
                 {
                     throw;
                 }
-            } 
+            }
         }
     }
 }
