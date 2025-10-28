@@ -1,8 +1,10 @@
 using CRUDStoredProcedure.Interface;
 using CRUDStoredProcedure.Models;
 using CRUDStoredProcedure.Repository;
+using CRUDStoredProcedure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
 using System.Data.SqlClient;
 using Xunit;
 
@@ -25,8 +27,9 @@ namespace CRUDStoredProcedure.Tests
 
             var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
             var logger = loggerFactory.CreateLogger<StudentRepository>();
+            var validationService = new StudentValidationService(_configuration);
 
-            _studentRepository = new StudentRepository(_configuration, logger);
+            _studentRepository = new StudentRepository(_configuration, logger, validationService);
         }
 
         public void Dispose()
@@ -45,7 +48,7 @@ namespace CRUDStoredProcedure.Tests
         [Fact]
         public void GetStudentData_ReturnsStudentById_WithEnrichedData()
         {
-            var existingStudentId = 101;
+            var existingStudentId = 1;
             
             var student = _studentRepository.GetStudentData(existingStudentId);
 
@@ -88,7 +91,7 @@ namespace CRUDStoredProcedure.Tests
                 DateofJoining = DateTime.Now.ToString("yyyy-MM-dd")
             };
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.AddStudent(youngStudent));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.AddStudent(youngStudent));
 
             Assert.Contains("Student must be at least 16 years old", exception.Message);
         }
@@ -118,7 +121,7 @@ namespace CRUDStoredProcedure.Tests
                 DateofJoining = DateTime.Now.ToString("yyyy-MM-dd")
             };
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.AddStudent(student2));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.AddStudent(student2));
 
             Assert.Contains("Email already exists", exception.Message);
 
@@ -138,7 +141,7 @@ namespace CRUDStoredProcedure.Tests
                 DateofJoining = DateTime.Now.AddDays(10).ToString("yyyy-MM-dd")
             };
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.AddStudent(futureStudent));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.AddStudent(futureStudent));
 
             Assert.Contains("Date of joining cannot be in the future", exception.Message);
         }
@@ -185,7 +188,7 @@ namespace CRUDStoredProcedure.Tests
 
             student.DateofBirth = DateTime.Now.AddYears(-15).ToString("yyyy-MM-dd");
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.UpdateStudentDetails(student));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.UpdateStudentDetails(student));
 
             Assert.Contains("Student must be at least 16 years old", exception.Message);
 
@@ -220,7 +223,7 @@ namespace CRUDStoredProcedure.Tests
 
             student2.Email = student1.Email;
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.UpdateStudentDetails(student2));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.UpdateStudentDetails(student2));
 
             Assert.Contains("Email already exists for another student", exception.Message);
 
@@ -245,7 +248,7 @@ namespace CRUDStoredProcedure.Tests
 
             student.DateofJoining = DateTime.Now.AddDays(-40).ToString("yyyy-MM-dd");
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.UpdateStudentDetails(student));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.UpdateStudentDetails(student));
 
             Assert.Contains("Cannot modify joining date for students enrolled more than 30 days ago", exception.Message);
 
@@ -292,7 +295,7 @@ namespace CRUDStoredProcedure.Tests
 
             _studentRepository.AddStudent(recentStudent);
 
-            var exception = Assert.Throws<SqlException>(() => _studentRepository.DeleteStudent(recentStudent.Id));
+            var exception = Assert.Throws<ValidationException>(() => _studentRepository.DeleteStudent(recentStudent.Id));
 
             Assert.Contains("Cannot delete students who joined within the last 7 days", exception.Message);
 
