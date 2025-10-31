@@ -1,4 +1,4 @@
-﻿namespace CRUDStoredProcedure.Models
+﻿﻿namespace CRUDStoredProcedure.Models
 {
     public class Student
     {
@@ -8,5 +8,10 @@
         public string? Password { get; set; }
         public string? DateofBirth { get; set; }
         public string? DateofJoining { get; set; }
+        
+        public int? Age { get; set; }
+        public string? AgeCategory { get; set; }
+        public int? DaysSinceJoining { get; set; }
+        public string? EnrollmentStatus { get; set; }
     }
 }
